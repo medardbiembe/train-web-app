@@ -1,5 +1,6 @@
 // ThemeLanguageProvider.jsx
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { legalContent } from '../data/legalContent';
 
 const ThemeLanguageContext = createContext();
 
@@ -13,16 +14,13 @@ export const useThemeLanguage = () => {
 
 export const ThemeLanguageProvider = ({ children }) => {
   const [theme, setTheme] = useState(() => {
-    // Récupérer le thème depuis le localStorage ou utiliser 'light' par défaut
     return localStorage.getItem('theme') || 'light';
   });
 
   const [language, setLanguage] = useState(() => {
-    // Récupérer la langue depuis le localStorage ou utiliser 'fr' par défaut
     return localStorage.getItem('language') || 'fr';
   });
 
-  // Textes multilingues
   const translations = {
     fr: {
       // Header
@@ -30,26 +28,25 @@ export const ThemeLanguageProvider = ({ children }) => {
       reservationHistory: 'Historique des réservations',
       settings: 'Paramètres',
       logout: 'Déconnexion',
-      
+
       // Recherche
       departureStation: 'Gare de départ',
-      arrivalStation: 'Gare d\'arrivée',
+      arrivalStation: "Gare d'arrivée",
       travelDate: 'Date de voyage',
       passengers: 'Passagers',
       selectStation: 'Sélectionnez une gare',
       search: 'Rechercher',
       clear: 'Effacer',
       searching: 'Recherche en cours...',
-      
+
       // Résultats
       availableTrips: 'trajet(s) disponible(s) chaque jour',
       passenger: 'passager',
-      passengers: 'passagers',
-      backToTop: '↑ Haut de page',
+      backToTop: 'Haut de page',
       noResults: 'Aucun trajet trouvé',
       searchTrip: 'Recherchez votre trajet',
-      selectStations: 'Sélectionnez les gares de départ et d\'arrivée pour trouver des trajets',
-      
+      selectStations: "Sélectionnez les gares de départ et d'arrivée pour trouver des trajets",
+
       // Cartes trajet
       book: 'Réserver',
       loginRequired: 'Connectez-vous',
@@ -58,19 +55,29 @@ export const ThemeLanguageProvider = ({ children }) => {
       loginRequiredShort: 'Connexion requise',
       directTrip: 'Trajet direct',
       availableEveryDay: 'Disponible tous les jours',
-      
+
       // Billets
-      download: '📄 Télécharger',
-      cancel: '❌ Annuler',
-      viewAllHistory: 'Voir tout l\'historique →'
+      download: 'Télécharger',
+      cancel: 'Annuler',
+      viewAllHistory: "Voir tout l'historique",
+
+      // Légal
+      legal: legalContent,
+      legalLinks: {
+        cgu: 'Conditions Générales',
+        confidentialite: 'Confidentialité',
+        mentions: 'Mentions Légales',
+        contact: 'Contact',
+      },
     },
+
     en: {
       // Header
       myTickets: 'My tickets',
       reservationHistory: 'Reservation history',
       settings: 'Settings',
       logout: 'Logout',
-      
+
       // Recherche
       departureStation: 'Departure station',
       arrivalStation: 'Arrival station',
@@ -80,16 +87,15 @@ export const ThemeLanguageProvider = ({ children }) => {
       search: 'Search',
       clear: 'Clear',
       searching: 'Searching...',
-      
+
       // Résultats
       availableTrips: 'trip(s) available every day',
       passenger: 'passenger',
-      passengers: 'passengers',
-      backToTop: '↑ Back to top',
+      backToTop: 'Back to top',
       noResults: 'No trips found',
       searchTrip: 'Search for your trip',
       selectStations: 'Select departure and arrival stations to find trips',
-      
+
       // Cartes trajet
       book: 'Book',
       loginRequired: 'Login required',
@@ -98,12 +104,21 @@ export const ThemeLanguageProvider = ({ children }) => {
       loginRequiredShort: 'Login required',
       directTrip: 'Direct trip',
       availableEveryDay: 'Available every day',
-      
+
       // Billets
-      download: '📄 Download',
-      cancel: '❌ Cancel',
-      viewAllHistory: 'View all history →'
-    }
+      download: 'Download',
+      cancel: 'Cancel',
+      viewAllHistory: 'View all history',
+
+      // Légal
+      legal: legalContent,
+      legalLinks: {
+        cgu: 'Terms of Service',
+        confidentialite: 'Privacy Policy',
+        mentions: 'Legal Notice',
+        contact: 'Contact',
+      },
+    },
   };
 
   // Appliquer le thème au document
@@ -119,23 +134,39 @@ export const ThemeLanguageProvider = ({ children }) => {
   }, [language]);
 
   const toggleTheme = () => {
-    setTheme(prev => prev === 'light' ? 'dark' : 'light');
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  };
+
+  const changeTheme = (newTheme) => {
+    if (newTheme === 'light' || newTheme === 'dark') {
+      setTheme(newTheme);
+    }
   };
 
   const changeLanguage = (lang) => {
-    setLanguage(lang);
+    if (lang === 'fr' || lang === 'en') {
+      setLanguage(lang);
+    }
   };
 
+  // t() gère les clés imbriquées (ex: 'legal.cgu.sections')
   const t = (key) => {
-    return translations[language]?.[key] || key;
+    const keys = key.split('.');
+    let value = translations[language];
+    for (const k of keys) {
+      value = value?.[k];
+      if (value === undefined) return key;
+    }
+    return value;
   };
 
   const value = {
     theme,
     language,
     toggleTheme,
+    changeTheme,
     changeLanguage,
-    t
+    t,
   };
 
   return (

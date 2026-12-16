@@ -1,139 +1,125 @@
 import React, { useState } from 'react';
 import '../styles/BookingModal.css';
 
-const BookingModal = ({ 
-  trajet, 
-  filters, 
-  user, 
-  onClose, 
+const BookingModal = ({
+  trajet,
+  filters,
+  user,
+  onClose,
   onConfirm,
-  formatHeure,
-  calculerDuree,
-  getPlacesDisponibles 
 }) => {
   const [reservationData, setReservationData] = useState({
-    nom: user.name?.split(' ')[1] || '',
-    prenom: user.name?.split(' ')[0] || user.username,
-    email: user.email || '',
+    nom: user?.name?.split(' ')[1] || '',
+    prenom: user?.name?.split(' ')[0] || user?.username || '',
+    email: user?.email || '',
     telephone: '',
     classe: 'standard',
-    prixTotal: trajet ? trajet.prix * filters.passagers : 0
+    prixTotal: trajet ? trajet.prix * filters.passagers : 0,
   });
-  
+
   const [paymentData, setPaymentData] = useState({
     cardNumber: '',
     expiryDate: '',
     cvv: '',
-    cardholderName: ''
+    cardholderName: '',
   });
-  
-  const [currentStep, setCurrentStep] = useState('details'); // 'details' ou 'payment'
+
+  const [currentStep, setCurrentStep] = useState('details');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   if (!trajet) return null;
 
+  const prixBase = trajet.prix * filters.passagers;
+
   const handleReservationChange = (e) => {
     const { name, value } = e.target;
-    setReservationData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-
-    if (name === 'classe') {
-      const prixBase = trajet.prix * filters.passagers;
-      const nouveauPrix = value === 'premium' ? prixBase * 1.5 : prixBase;
-      setReservationData(prev => ({
-        ...prev,
-        prixTotal: nouveauPrix
-      }));
-    }
+    setReservationData((prev) => {
+      const next = { ...prev, [name]: value };
+      if (name === 'classe') {
+        next.prixTotal = value === 'premium' ? prixBase * 1.5 : prixBase;
+      }
+      return next;
+    });
   };
 
   const handlePaymentChange = (e) => {
     const { name, value } = e.target;
-    
-    // Formatage automatique pour la carte
+
     if (name === 'cardNumber') {
-      const formattedValue = value.replace(/\s/g, '').replace(/(\d{4})/g, '$1 ').trim();
-      setPaymentData(prev => ({ ...prev, [name]: formattedValue }));
-    } 
-    // Formatage automatique pour la date d'expiration
-    else if (name === 'expiryDate') {
-      const formattedValue = value.replace(/\D/g, '').replace(/(\d{2})(\d)/, '$1/$2');
-      setPaymentData(prev => ({ ...prev, [name]: formattedValue }));
-    }
-    else {
-      setPaymentData(prev => ({ ...prev, [name]: value }));
+      const formatted = value.replace(/\s/g, '').replace(/(\d{4})/g, '$1 ').trim();
+      setPaymentData((prev) => ({ ...prev, [name]: formatted }));
+    } else if (name === 'expiryDate') {
+      const formatted = value.replace(/\D/g, '').replace(/(\d{2})(\d)/, '$1/$2');
+      setPaymentData((prev) => ({ ...prev, [name]: formatted }));
+    } else if (name === 'cvv') {
+      setPaymentData((prev) => ({ ...prev, [name]: value.replace(/\D/g, '') }));
+    } else {
+      setPaymentData((prev) => ({ ...prev, [name]: value }));
     }
   };
 
   const validatePayment = () => {
     const errors = [];
-    
     if (!paymentData.cardNumber || paymentData.cardNumber.replace(/\s/g, '').length !== 16) {
-      errors.push('Numéro de carte invalide');
+      errors.push('Numéro de carte invalide (16 chiffres attendus).');
     }
-    
     if (!paymentData.expiryDate || !/^\d{2}\/\d{2}$/.test(paymentData.expiryDate)) {
-      errors.push('Date d\'expiration invalide');
+      errors.push("Date d'expiration invalide (format MM/AA).");
     }
-    
     if (!paymentData.cvv || paymentData.cvv.length !== 3) {
-      errors.push('CVV invalide');
+      errors.push('CVV invalide (3 chiffres).');
     }
-    
-    if (!paymentData.cardholderName) {
-      errors.push('Nom du titulaire requis');
+    if (!paymentData.cardholderName.trim()) {
+      errors.push('Nom du titulaire requis.');
     }
-    
     return errors;
   };
 
   const handleSubmitDetails = (e) => {
     e.preventDefault();
+    setError('');
     setCurrentStep('payment');
   };
 
   const handleSubmitPayment = async (e) => {
     e.preventDefault();
-    
+    setError('');
+
     const errors = validatePayment();
     if (errors.length > 0) {
-      alert('Erreurs de validation:\n' + errors.join('\n'));
+      setError(errors.join(' '));
       return;
     }
 
     setLoading(true);
-    
     try {
-      // Simulation de traitement de paiement
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      // Si le paiement est "réussi", confirmer la réservation
+      await new Promise((resolve) => setTimeout(resolve, 1500));
       await onConfirm(reservationData);
-    } catch (error) {
+    } catch (err) {
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Erreur confirmation réservation:', err);
+      }
+      setError(err?.message || 'Erreur lors de la confirmation. Réessayez.');
       setLoading(false);
-      throw error;
     }
   };
 
-  const prixBase = trajet.prix * filters.passagers;
-
   return (
-    <div className="booking-modal-overlay">
-      <div className="booking-modal">
+    <div className="booking-modal-overlay" onClick={onClose}>
+      <div className="booking-modal" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="booking-modal-header">
           <div>
             <h2>
               {currentStep === 'details' ? 'Confirmer la réservation' : 'Paiement sécurisé'}
             </h2>
-            <p>{trajet.gare_depart?.ville} → {trajet.gare_arrivee?.ville}</p>
+            <p>
+              {trajet.gare_depart?.ville} → {trajet.gare_arrivee?.ville}
+            </p>
           </div>
-          <button onClick={onClose} className="close-button">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+          <button onClick={onClose} className="close-button" aria-label="Fermer">
+            <i className="fas fa-times" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -150,16 +136,24 @@ const BookingModal = ({
           </div>
         </div>
 
-        {/* Étape 1: Détails de réservation */}
+        {error && (
+          <div className="booking-error" role="alert">
+            <i className="fas fa-exclamation-circle" aria-hidden="true"></i>
+            {error}
+          </div>
+        )}
+
+        {/* Étape 1 */}
         {currentStep === 'details' && (
-          <form onSubmit={handleSubmitDetails} className="reservation-form">
+          <form onSubmit={handleSubmitDetails} className="reservation-form" noValidate>
             <div className="form-section">
               <h3>Informations personnelles</h3>
-              
+
               <div className="form-grid">
                 <div className="form-group">
-                  <label>Prénom *</label>
+                  <label htmlFor="prenom">Prénom *</label>
                   <input
+                    id="prenom"
                     type="text"
                     name="prenom"
                     value={reservationData.prenom}
@@ -168,10 +162,11 @@ const BookingModal = ({
                     placeholder="Votre prénom"
                   />
                 </div>
-                
+
                 <div className="form-group">
-                  <label>Nom *</label>
+                  <label htmlFor="nom">Nom *</label>
                   <input
+                    id="nom"
                     type="text"
                     name="nom"
                     value={reservationData.nom}
@@ -183,8 +178,9 @@ const BookingModal = ({
               </div>
 
               <div className="form-group">
-                <label>Email *</label>
+                <label htmlFor="email">Email *</label>
                 <input
+                  id="email"
                   type="email"
                   name="email"
                   value={reservationData.email}
@@ -195,49 +191,52 @@ const BookingModal = ({
               </div>
 
               <div className="form-group">
-                <label>Téléphone</label>
+                <label htmlFor="telephone">Téléphone</label>
                 <input
+                  id="telephone"
                   type="tel"
                   name="telephone"
                   value={reservationData.telephone}
                   onChange={handleReservationChange}
-                  placeholder="+33 1 23 45 67 89"
+                  placeholder="+243 81 23 45 67"
                 />
               </div>
             </div>
 
             <div className="form-section">
               <h3>Options de voyage</h3>
-              
               <div className="form-group">
-                <label>Classe</label>
-                <select name="classe" value={reservationData.classe} onChange={handleReservationChange}>
+                <label htmlFor="classe">Classe</label>
+                <select
+                  id="classe"
+                  name="classe"
+                  value={reservationData.classe}
+                  onChange={handleReservationChange}
+                >
                   <option value="standard">Standard</option>
                   <option value="premium">Premium (+50%)</option>
                 </select>
               </div>
             </div>
 
-            {/* Récapitulatif du prix */}
             <div className="price-summary">
               <h4>Récapitulatif</h4>
               <div className="price-line">
-                <span>Prix base ({filters.passagers} passager(s)):</span>
+                <span>Prix base ({filters.passagers} passager(s)) :</span>
                 <span>{prixBase.toFixed(2)}€</span>
               </div>
               {reservationData.classe === 'premium' && (
                 <div className="price-line premium">
-                  <span>Supplément premium:</span>
+                  <span>Supplément premium :</span>
                   <span>+{(prixBase * 0.5).toFixed(2)}€</span>
                 </div>
               )}
               <div className="price-total">
-                <span>Total à payer:</span>
-                <span>{reservationData.prixTotal}€</span>
+                <span>Total à payer :</span>
+                <span>{reservationData.prixTotal.toFixed(2)}€</span>
               </div>
             </div>
 
-            {/* Actions */}
             <div className="form-actions">
               <button type="button" onClick={onClose}>
                 Annuler
@@ -249,24 +248,23 @@ const BookingModal = ({
           </form>
         )}
 
-        {/* Étape 2: Paiement */}
+        {/* Étape 2 */}
         {currentStep === 'payment' && (
-          <form onSubmit={handleSubmitPayment} className="payment-form">
+          <form onSubmit={handleSubmitPayment} className="payment-form" noValidate>
             <div className="payment-security">
               <div className="secure-badge">
-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd"/>
-                </svg>
+                <i className="fas fa-lock" aria-hidden="true"></i>
                 Paiement sécurisé SSL
               </div>
             </div>
 
             <div className="form-section">
               <h3>Informations de paiement</h3>
-              
+
               <div className="form-group">
-                <label>Numéro de carte *</label>
+                <label htmlFor="cardNumber">Numéro de carte *</label>
                 <input
+                  id="cardNumber"
                   type="text"
                   name="cardNumber"
                   value={paymentData.cardNumber}
@@ -274,17 +272,19 @@ const BookingModal = ({
                   required
                   placeholder="1234 5678 9012 3456"
                   maxLength="19"
+                  inputMode="numeric"
                 />
                 <div className="card-icons">
-                  <span className="card-icon">💳</span>
-                  <span className="card-icon">🔒</span>
+                  <i className="fas fa-credit-card" aria-hidden="true"></i>
+                  <i className="fas fa-lock" aria-hidden="true"></i>
                 </div>
               </div>
 
               <div className="form-grid">
                 <div className="form-group">
-                  <label>Date d'expiration *</label>
+                  <label htmlFor="expiryDate">Date d'expiration *</label>
                   <input
+                    id="expiryDate"
                     type="text"
                     name="expiryDate"
                     value={paymentData.expiryDate}
@@ -294,10 +294,11 @@ const BookingModal = ({
                     maxLength="5"
                   />
                 </div>
-                
+
                 <div className="form-group">
-                  <label>CVV *</label>
+                  <label htmlFor="cvv">CVV *</label>
                   <input
+                    id="cvv"
                     type="text"
                     name="cvv"
                     value={paymentData.cvv}
@@ -305,13 +306,15 @@ const BookingModal = ({
                     required
                     placeholder="123"
                     maxLength="3"
+                    inputMode="numeric"
                   />
                 </div>
               </div>
 
               <div className="form-group">
-                <label>Nom du titulaire *</label>
+                <label htmlFor="cardholderName">Nom du titulaire *</label>
                 <input
+                  id="cardholderName"
                   type="text"
                   name="cardholderName"
                   value={paymentData.cardholderName}
@@ -322,62 +325,54 @@ const BookingModal = ({
               </div>
             </div>
 
-            {/* Récapitulatif final */}
             <div className="final-summary">
               <h4>Récapitulatif de commande</h4>
               <div className="summary-item">
-                <span>Trajet:</span>
-                <span>{trajet.gare_depart?.ville} → {trajet.gare_arrivee?.ville}</span>
+                <span>Trajet :</span>
+                <span>
+                  {trajet.gare_depart?.ville} → {trajet.gare_arrivee?.ville}
+                </span>
               </div>
               <div className="summary-item">
-                <span>Train:</span>
-                <span>{trajet.train?.numero} - {trajet.train?.type}</span>
+                <span>Train :</span>
+                <span>
+                  {trajet.train?.numero} - {trajet.train?.type}
+                </span>
               </div>
               <div className="summary-item">
-                <span>Passagers:</span>
-                <span>{filters.passagers} {filters.passagers === 1 ? 'personne' : 'personnes'}</span>
+                <span>Passagers :</span>
+                <span>
+                  {filters.passagers} {filters.passagers === 1 ? 'personne' : 'personnes'}
+                </span>
               </div>
               <div className="summary-item">
-                <span>Classe:</span>
+                <span>Classe :</span>
                 <span>{reservationData.classe === 'premium' ? 'Premium' : 'Standard'}</span>
               </div>
               <div className="summary-total">
-                <span>Total:</span>
-                <span>{reservationData.prixTotal}€</span>
+                <span>Total :</span>
+                <span>{reservationData.prixTotal.toFixed(2)}€</span>
               </div>
             </div>
 
-            {/* Actions de paiement */}
             <div className="form-actions">
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => setCurrentStep('details')}
                 disabled={loading}
               >
-                ← Retour
+                <i className="fas fa-arrow-left" aria-hidden="true"></i> Retour
               </button>
-              <button
-                type="submit"
-                className="primary"
-                disabled={loading}
-              >
+              <button type="submit" className="primary" disabled={loading}>
                 {loading ? (
                   <>
-                    <div className="spinner"></div>
-                    Traitement en cours...
+                    <span className="spinner" aria-hidden="true"></span>
+                    Traitement...
                   </>
                 ) : (
-                  `Payer ${reservationData.prixTotal}€`
+                  `Payer ${reservationData.prixTotal.toFixed(2)}€`
                 )}
               </button>
-            </div>
-
-            {/* Informations de test */}
-            <div className="test-info">
-              <h5>💳 Carte de test pour simulation :</h5>
-              <p><strong>Numéro:</strong> 4242 4242 4242 4242</p>
-              <p><strong>Date:</strong> 12/25</p>
-              <p><strong>CVV:</strong> 123</p>
             </div>
           </form>
         )}

@@ -1,44 +1,56 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import '../styles/Modals.css';
+
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
+
+const formatDate = (dateString) => {
+  if (!dateString) return 'Date inconnue';
+  try {
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return 'Date inconnue';
+    return date.toLocaleDateString('fr-FR');
+  } catch {
+    return 'Date inconnue';
+  }
+};
 
 const HistoriqueModal = ({ user, onClose, downloadBillet }) => {
   const [historique, setHistorique] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('all'); // all, reserved, cancelled
+  const [filter, setFilter] = useState('all');
 
-  useEffect(() => {
-    fetchHistorique();
-  }, []);
-
-  const fetchHistorique = async () => {
+  const fetchHistorique = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('http://localhost:8000/api/billets/', {
-        credentials: 'include'
-      });
-      
+      const res = await fetch(`${API_URL}/api/billets/`, { credentials: 'include' });
       if (res.ok) {
         const data = await res.json();
         setHistorique(data);
       }
     } catch (err) {
-      console.error('Erreur chargement historique:', err);
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Erreur chargement historique:', err);
+      }
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const filteredHistorique = historique.filter(billet => {
+  useEffect(() => {
+    fetchHistorique();
+  }, [fetchHistorique]);
+
+  const filteredHistorique = historique.filter((billet) => {
     if (filter === 'all') return true;
     return billet.statut === filter;
   });
 
-  const getStatusColor = (statut) => {
+  const getStatusClass = (statut) => {
     switch (statut) {
-      case 'réservé': return 'status-reserved';
-      case 'confirmé': return 'status-confirmed';
-      case 'annulé': return 'status-cancelled';
-      default: return 'status-default';
+      case 'réservé': return 'voyageurx-status-reserved';
+      case 'confirmé': return 'voyageurx-status-confirmed';
+      case 'annulé': return 'voyageurx-status-cancelled';
+      default: return 'voyageurx-status-reserved';
     }
   };
 
@@ -47,112 +59,112 @@ const HistoriqueModal = ({ user, onClose, downloadBillet }) => {
       case 'réservé': return 'Réservé';
       case 'confirmé': return 'Confirmé';
       case 'annulé': return 'Annulé';
-      default: return statut;
+      default: return statut || 'Inconnu';
     }
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal historique-modal">
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal historique-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>Historique des réservations</h2>
-          <button onClick={onClose} className="close-button">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+          <button onClick={onClose} className="close-button" aria-label="Fermer">
+            <i className="fas fa-times"></i>
           </button>
         </div>
 
         <div className="modal-content">
-          {/* Filtres */}
-          <div className="filters">
-            <button 
-              className={`filter-btn ${filter === 'all' ? 'active' : ''}`}
+          <div className="voyageurx-filters">
+            <button
+              className={`voyageurx-filter-btn ${filter === 'all' ? 'active' : ''}`}
               onClick={() => setFilter('all')}
             >
               Tous
             </button>
-            <button 
-              className={`filter-btn ${filter === 'réservé' ? 'active' : ''}`}
+            <button
+              className={`voyageurx-filter-btn ${filter === 'réservé' ? 'active' : ''}`}
               onClick={() => setFilter('réservé')}
             >
               Réservés
             </button>
-            <button 
-              className={`filter-btn ${filter === 'annulé' ? 'active' : ''}`}
+            <button
+              className={`voyageurx-filter-btn ${filter === 'annulé' ? 'active' : ''}`}
               onClick={() => setFilter('annulé')}
             >
               Annulés
             </button>
           </div>
 
-          {/* Liste des réservations */}
-          <div className="historique-list">
+          <div className="voyageurx-historique-list">
             {loading ? (
-              <div className="loading">Chargement de l'historique...</div>
+              <div className="voyageurx-loading">Chargement de l'historique...</div>
             ) : filteredHistorique.length === 0 ? (
-              <div className="empty-state">
-                <svg className="w-12 h-12 text-secondary-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
+              <div className="voyageurx-empty-state">
+                <i className="fas fa-ticket-alt"></i>
                 <h3>Aucune réservation trouvée</h3>
                 <p>Votre historique de réservations apparaîtra ici.</p>
               </div>
             ) : (
-              filteredHistorique.map(billet => (
-                <div key={billet.id} className="historique-item">
-                  <div className="item-header">
-                    <div className="item-info">
-                      <h4>
-                        {billet.trajet?.gare_depart?.nom} → {billet.trajet?.gare_arrivee?.nom}
-                      </h4>
-                      <p className="item-details">
-                        {billet.trajet?.train?.numero} • 
-                        {new Date(billet.trajet?.heure_depart).toLocaleDateString('fr-FR')} • 
-                        {billet.trajet?.train?.type}
-                      </p>
+              filteredHistorique.map((billet) => {
+                const trajet = billet.trajet_details || billet.trajet || {};
+                const depart = trajet.gare_depart?.nom || 'Départ';
+                const arrivee = trajet.gare_arrivee?.nom || 'Arrivée';
+                const trainNumero = trajet.train?.numero || 'Train';
+                const trainType = trajet.train?.type || 'TER';
+
+                return (
+                  <div key={billet.id} className="voyageurx-historique-item">
+                    <div className="voyageurx-item-header">
+                      <div className="voyageurx-item-info">
+                        <h4>{depart} → {arrivee}</h4>
+                        <p className="voyageurx-item-details">
+                          {trainNumero} • {formatDate(trajet.heure_depart)} • {trainType}
+                        </p>
+                      </div>
+                      <div className="voyageurx-item-actions">
+                        <span className={`voyageurx-status-badge ${getStatusClass(billet.statut)}`}>
+                          {getStatusText(billet.statut)}
+                        </span>
+                        <span className="voyageurx-item-price">
+                          {Number(billet.prix_total || 0).toFixed(2)}
+                        </span>
+                      </div>
                     </div>
-                    <div className="item-actions">
-                      <span className={`status-badge ${getStatusColor(billet.statut)}`}>
-                        {getStatusText(billet.statut)}
-                      </span>
-                      <span className="item-price">{billet.prix_total}€</span>
-                    </div>
-                  </div>
-                  
-                  <div className="item-footer">
-                    <div className="item-date">
-                      Réservé le {new Date(billet.date_reservation).toLocaleDateString('fr-FR')}
-                    </div>
-                    <div className="action-buttons">
-                      {(billet.statut === 'réservé' || billet.statut === 'confirmé') && (
-                        <>
-                          <button
-                            onClick={() => downloadBillet(billet.id)}
-                            className="btn-download"
-                          >
-                            <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                            </svg>
-                            Télécharger
-                          </button>
-                          {billet.statut === 'réservé' && (
-                            <button className="btn-cancel">
-                              Annuler
+
+                    <div className="voyageurx-item-footer">
+                      <div className="voyageurx-item-date">
+                        <i className="fas fa-calendar"></i>
+                        Réservé le {formatDate(billet.date_reservation)}
+                      </div>
+                      <div className="voyageurx-action-buttons">
+                        {(billet.statut === 'réservé' || billet.statut === 'confirmé') && (
+                          <>
+                            <button
+                              onClick={() => downloadBillet(billet.id)}
+                              className="voyageurx-btn-download"
+                            >
+                              <i className="fas fa-download"></i>
+                              Télécharger
                             </button>
-                          )}
-                        </>
-                      )}
+                            {billet.statut === 'réservé' && (
+                              <button className="voyageurx-btn-cancel">
+                                <i className="fas fa-times"></i>
+                                Annuler
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>
 
         <div className="modal-actions">
-          <button onClick={onClose} className="btn-primary">
+          <button onClick={onClose} className="voyageurx-btn">
             Fermer
           </button>
         </div>

@@ -1,38 +1,293 @@
 /* index.css */
 
-body {
-  margin: 0;
-  font-family: 'Segoe UI', sans-serif;
-  background-color: #f4f4f4;
-  color: #333;
-}
-
-.container {
-  max-width: 800px;
-  margin: 40px auto;
-  padding: 20px;
-  background-color: white;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-h1 {
-  font-size: 2rem;
-  color: #1e40af;
-  text-align: center;
-  margin-bottom: 20px;
-}
-
-.button {
-  background-color: #4f46e5;
-  color: white;
-  padding: 10px 20px;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background-color 0.3s ease;
-}
-
-.button:hover {
-  background-color: #4338ca;
-}
+/* ============================================
+   THÈME CLAIR (par défaut)
+   ============================================ */
+   :root {
+    --bg-page: #f4f4f4;
+    --bg-surface: #ffffff;
+    --bg-secondary: #f8fafc;
+    --text-primary: #171717;
+    --text-secondary: #666666;
+    --text-muted: #999999;
+    --border-color: #e0e0e0;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --heading-color: #1e40af;
+    --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+  
+  /* ============================================
+     THÈME SOMBRE
+     ============================================ */
+  [data-theme="dark"] {
+    --bg-page: #0f172a;
+    --bg-surface: #1e293b;
+    --bg-secondary: #0f172a;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --border-color: #334155;
+    --accent: #6366f1;
+    --accent-hover: #818cf8;
+    --heading-color: #93c5fd;
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  }
+  
+  /* ============================================
+     BASE
+     ============================================ */
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+  
+  .container {
+    max-width: 800px;
+    margin: 40px auto;
+    padding: 20px;
+    background-color: var(--bg-surface);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    transition: background-color 0.3s ease;
+  }
+  
+  h1 {
+    font-size: 2rem;
+    color: var(--heading-color);
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  
+  .button {
+    background-color: var(--accent);
+    color: #ffffff;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  
+  .button:hover {
+    background-color: var(--accent-hover);
+  }
+  
+  /* ============================================================
+     SURCHARGES DARK MODE POUR LES COMPOSANTS VOYAGEURX
+     (Home, Login, Modals, BookingModal, ChatBot)
+     ============================================================ */
+  
+  /* --- Header & conteneurs principaux --- */
+  [data-theme="dark"] .voyageurx-header,
+  [data-theme="dark"] .login-page {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  }
+  
+  [data-theme="dark"] .modal,
+  [data-theme="dark"] .booking-modal,
+  [data-theme="dark"] .voyageurx-search-section,
+  [data-theme="dark"] .voyageurx-trajet-card,
+  [data-theme="dark"] .voyageurx-billet-card,
+  [data-theme="dark"] .voyageurx-results-header,
+  [data-theme="dark"] .voyageurx-welcome,
+  [data-theme="dark"] .voyageurx-no-results,
+  [data-theme="dark"] .voyageurx-loading,
+  [data-theme="dark"] .voyageurx-billets-section,
+  [data-theme="dark"] .login-card,
+  [data-theme="dark"] .settings-section,
+  [data-theme="dark"] .voyageurx-historique-item,
+  [data-theme="dark"] .final-summary,
+  [data-theme="dark"] .price-summary,
+  [data-theme="dark"] .form-section {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+  }
+  
+  [data-theme="dark"] .modal-content,
+  [data-theme="dark"] .booking-modal .reservation-form,
+  [data-theme="dark"] .booking-modal .payment-form {
+    background: var(--bg-surface);
+  }
+  
+  /* --- Textes --- */
+  [data-theme="dark"] .voyageurx-trajet-train,
+  [data-theme="dark"] .voyageurx-gare-nom,
+  [data-theme="dark"] .voyageurx-billet-gare,
+  [data-theme="dark"] .voyageurx-search-title,
+  [data-theme="dark"] .voyageurx-results-title,
+  [data-theme="dark"] .voyageurx-welcome-title,
+  [data-theme="dark"] .voyageurx-billets-title,
+  [data-theme="dark"] .login-title,
+  [data-theme="dark"] .modal-header h2,
+  [data-theme="dark"] .voyageurx-item-info h4,
+  [data-theme="dark"] .settings-section h3,
+  [data-theme="dark"] .booking-modal-header h2 {
+    color: var(--text-primary);
+  }
+  
+  [data-theme="dark"] .voyageurx-trajet-route,
+  [data-theme="dark"] .voyageurx-gare-ville,
+  [data-theme="dark"] .voyageurx-results-subtitle,
+  [data-theme="dark"] .voyageurx-welcome-text,
+  [data-theme="dark"] .voyageurx-item-details,
+  [data-theme="dark"] .login-subtitle,
+  [data-theme="dark"] .voyageurx-info-item {
+    color: var(--text-secondary);
+  }
+  
+  /* --- Inputs & selects --- */
+  [data-theme="dark"] .voyageurx-form-input,
+  [data-theme="dark"] .form-input,
+  [data-theme="dark"] .form-group input,
+  [data-theme="dark"] .form-group select {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+  }
+  
+  [data-theme="dark"] .voyageurx-form-input:focus,
+  [data-theme="dark"] .form-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2);
+  }
+  
+  /* --- Fonds secondaires --- */
+  [data-theme="dark"] .voyageurx-trajet-timeline,
+  [data-theme="dark"] .voyageurx-trajet-badges,
+  [data-theme="dark"] .voyageurx-billet-route,
+  [data-theme="dark"] .voyageurx-search-status,
+  [data-theme="dark"] .voyageurx-billet-info div,
+  [data-theme="dark"] .voyageurx-filter-btn,
+  [data-theme="dark"] .voyageurx-btn-secondary {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+  }
+  
+  /* --- Boutons secondaires --- */
+  [data-theme="dark"] .form-actions button:first-child {
+    background: #334155;
+    color: var(--text-primary);
+    border-color: #475569;
+  }
+  
+  [data-theme="dark"] .form-actions button:first-child:hover:not(:disabled) {
+    background: #475569;
+    color: #ffffff;
+  }
+  
+  /* --- Dropdown --- */
+  [data-theme="dark"] .voyageurx-dropdown-content {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+  }
+  
+  [data-theme="dark"] .voyageurx-dropdown-item {
+    color: var(--text-primary);
+  }
+  
+  [data-theme="dark"] .voyageurx-dropdown-item:hover {
+    background: #334155;
+  }
+  
+  [data-theme="dark"] .voyageurx-dropdown-divider {
+    background: var(--border-color);
+  }
+  
+  /* --- Chatbot --- */
+  [data-theme="dark"] .chatbot-container {
+    background: var(--bg-surface);
+    border-color: var(--border-color);
+  }
+  
+  [data-theme="dark"] .chatbot-messages {
+    background: var(--bg-secondary);
+  }
+  
+  [data-theme="dark"] .chatbot-input-area {
+    background: var(--bg-surface);
+    border-color: var(--border-color);
+  }
+  
+  [data-theme="dark"] .chatbot-input {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+  }
+  
+  [data-theme="dark"] .chatbot-header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  }
+  
+  /* --- Billets statuts --- */
+  [data-theme="dark"] .voyageurx-billet-statut.réservé {
+    background: #1e3a2f;
+    color: #86efac;
+    border-color: #166534;
+  }
+  
+  [data-theme="dark"] .voyageurx-billet-statut.confirmé {
+    background: #1e3a5f;
+    color: #93c5fd;
+    border-color: #1e40af;
+  }
+  
+  [data-theme="dark"] .voyageurx-billet-statut.annulé {
+    background: #3f1e1e;
+    color: #fca5a5;
+    border-color: #991b1b;
+  }
+  
+  /* --- Historique statuts --- */
+  [data-theme="dark"] .voyageurx-status-reserved {
+    background: #1e3a5f;
+    color: #93c5fd;
+  }
+  
+  [data-theme="dark"] .voyageurx-status-confirmed {
+    background: #1e3a2f;
+    color: #86efac;
+  }
+  
+  [data-theme="dark"] .voyageurx-status-cancelled {
+    background: #3f1e1e;
+    color: #fca5a5;
+  }
+  
+  /* --- Badges trajet --- */
+  [data-theme="dark"] .voyageurx-badge-green {
+    background: #1e3a2f;
+    color: #86efac;
+    border-color: #166534;
+  }
+  
+  [data-theme="dark"] .voyageurx-badge-blue {
+    background: #1e3a5f;
+    color: #93c5fd;
+    border-color: #1e40af;
+  }
+  
+  [data-theme="dark"] .voyageurx-badge-orange {
+    background: #3f2e1e;
+    color: #fdba74;
+    border-color: #9a3412;
+  }
+  
+  /* --- Payment security --- */
+  [data-theme="dark"] .payment-security {
+    background: #0f172a;
+    border-color: #1e40af;
+  }
+  
+  [data-theme="dark"] .secure-badge {
+    color: #93c5fd;
+  }
+  
+  [data-theme="dark"] .secure-badge i {
+    color: #93c5fd;
+  }
